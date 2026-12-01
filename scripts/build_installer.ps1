@@ -1,5 +1,7 @@
 param(
     [string]$Version = "0.1.0",
+    [ValidateSet("x64", "x86")]
+    [string]$Arch = "x64",
     [switch]$SkipTests
 )
 
@@ -17,14 +19,16 @@ try {
         throw "No D compiler (ldc2 or dmd) found in PATH."
     }
 
+    $dubArch = if ($Arch -eq "x86") { "x86" } else { "x86_64" }
+
     if (-not $SkipTests) {
-        Write-Host "--- Running unit tests ($compiler) ---" -ForegroundColor Cyan
-        & dub test --compiler=$compiler
+        Write-Host "--- Running unit tests ($compiler, $dubArch) ---" -ForegroundColor Cyan
+        & dub test --compiler=$compiler --arch=$dubArch
         if ($LASTEXITCODE -ne 0) { throw "dub test failed with exit code $LASTEXITCODE" }
     }
 
-    Write-Host "--- Building League Recorder release ($compiler) ---" -ForegroundColor Cyan
-    & dub build --compiler=$compiler --build=release
+    Write-Host "--- Building League Recorder release ($compiler, $dubArch) ---" -ForegroundColor Cyan
+    & dub build --compiler=$compiler --arch=$dubArch --build=release
     if ($LASTEXITCODE -ne 0) { throw "dub build failed with exit code $LASTEXITCODE" }
 
     foreach ($artifact in @("league-recorder.exe", "libfreetype-6.dll")) {
@@ -62,20 +66,21 @@ try {
         New-Item -ItemType Directory -Path "dist" | Out-Null
     }
 
-    Write-Host "--- Generating Windows Installer ($Version) ---" -ForegroundColor Cyan
-    & $iscc "/DMyAppVersion=$Version" "installer.iss"
+    Write-Host "--- Generating Windows $Arch Installer ($Version) ---" -ForegroundColor Cyan
+    & $iscc "/DMyAppVersion=$Version" "/DMyAppArch=$Arch" "installer.iss"
     if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
-    Write-Host "--- Creating Portable ZIP ---" -ForegroundColor Cyan
-    $portableZip = Join-Path "dist" "LeagueRecorder-$Version-windows-x64-portable.zip"
+    Write-Host "--- Creating Portable ZIP ($Arch) ---" -ForegroundColor Cyan
+    $portableZip = Join-Path "dist" "LeagueRecorder-$Version-windows-$Arch-portable.zip"
     if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
     Compress-Archive -Path "league-recorder.exe", "libfreetype-6.dll", "LICENSE" -DestinationPath $portableZip
 
-    $setupExe = Join-Path "dist" "LeagueRecorder-$Version-windows-x64-setup.exe"
+    $setupExe = Join-Path "dist" "LeagueRecorder-$Version-windows-$Arch-setup.exe"
     $sumsPath = Join-Path "dist" "SHA256SUMS.txt"
-    $lines = foreach ($file in @($setupExe, $portableZip)) {
-        $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
-        "$hash  $(Split-Path -Leaf $file)"
+    $allFiles = Get-ChildItem -Path "dist" -Filter "LeagueRecorder-$Version-*" | Sort-Object Name
+    $lines = foreach ($file in $allFiles) {
+        $hash = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  $($file.Name)"
     }
     [System.IO.File]::WriteAllText(
         (Join-Path (Resolve-Path "dist").Path "SHA256SUMS.txt"),

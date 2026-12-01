@@ -20,27 +20,52 @@ toc::[]
 
 League Recorder automatically detects active League of Legends matches via the Riot Games Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`) and records gameplay to MP4 using `ffmpeg`.
 
-On Windows, League Recorder uses native WinHTTP (no external OpenSSL DLLs required) and automatically locates `ffmpeg` across `PATH`, the install folder, WinGet, Chocolatey, and Scoop.
+On Windows, League Recorder uses native WinHTTP (no external OpenSSL DLLs required) and automatically locates `ffmpeg` across `PATH`, the install folder, WinGet, Chocolatey, and Scoop. On macOS, it uses `avfoundation` capture and checks `PATH` plus Homebrew locations.
+
+== Supported Platforms
+
+League Recorder targets the desktop platforms on which League of Legends actually runs:
+
+[cols="1,2,2"]
+|===
+| Platform | Artifacts | Notes
+
+| Windows `x64`
+| Inno Setup installer (`.exe`), portable `.zip`
+| Primary League of Legends platform.
+
+| Windows `x86`
+| Inno Setup installer (`.exe`), portable `.zip`
+| Legacy 32-bit Windows build via LDC.
+
+| macOS `arm64` / `x64`
+| `.dmg` app bundle installer
+| Built via active GitHub-hosted macOS runners (`macos-15`, `macos-15-intel`).
+|===
+
+=== Excluded Platforms
+
+* *Linux (`x64`, `arm64`, `x86`) and FreeBSD (`x64`, `arm64`, `x86`):* Excluded because League of Legends (Riot Vanguard) does not run on Linux or FreeBSD.
+* *Windows `arm64`:* Excluded because Riot Vanguard does not run on Windows ARM64 and `dlangui` 0.10.8 does not ship an ARM64 `libfreetype-6.dll`.
 
 == Installing
 
-Download the latest Windows x64 installer (`LeagueRecorder-*-windows-x64-setup.exe`) or portable archive (`LeagueRecorder-*-windows-x64-portable.zip`) from the link:https://github.com/AMDphreak/league-recorder/releases[GitHub Releases] page.
+Download the latest installer or portable archive for your platform from the link:https://github.com/AMDphreak/league-recorder/releases[GitHub Releases] page.
 
 === Runtime Prerequisite
 
-Recording requires `ffmpeg`. If you do not already have it installed:
+Recording requires `ffmpeg`:
 
-[source,powershell]
-----
-winget install Gyan.FFmpeg
-----
+* *Windows:* `winget install Gyan.FFmpeg`
+* *macOS:* `brew install ffmpeg`
 
 == Building from Source
 
 === Prerequisites
 
 * A D compiler (`ldc2` recommended, or `dmd`) and `dub`
-* link:https://jrsoftware.org/isdl.php[Inno Setup 6] (only needed for building the Windows installer; auto-installed via `winget` by the build script if missing)
+* *Windows installer:* link:https://jrsoftware.org/isdl.php[Inno Setup 6] (auto-installed via `winget` by the build script if missing)
+* *macOS:* `brew install sdl2 freetype`
 
 === Run and Test
 
@@ -50,27 +75,29 @@ dub test --compiler=ldc2
 dub run --compiler=ldc2
 ----
 
-=== Build the Windows Installer
+=== Build the Windows Installers
 
 [source,powershell]
 ----
-./scripts/build_installer.ps1 -Version 0.1.0
+./scripts/build_installer.ps1 -Version 0.1.0 -Arch x64
+./scripts/build_installer.ps1 -Version 0.1.0 -Arch x86
 ----
 
-This produces:
+=== Build the macOS DMG
 
-* `dist/LeagueRecorder-0.1.0-windows-x64-setup.exe`
-* `dist/LeagueRecorder-0.1.0-windows-x64-portable.zip`
-* `dist/SHA256SUMS.txt`
+[source,bash]
+----
+./scripts/build_macos_dmg.sh 0.1.0 arm64
+----
 
 == Usage
 
 . Launch *League Recorder*.
 . Confirm the *FFmpeg* status line shows `Ready`.
-. Optionally edit *Recordings folder* and click *Save* (defaults to `%USERPROFILE%\Videos\League Recorder`).
+. Optionally edit *Recordings folder* and click *Save* (defaults to `%USERPROFILE%\Videos\League Recorder` on Windows or `~/Videos/League Recorder` on macOS).
 . Leave *Automatically record when a League game starts* checked for automatic recording, or click *Start Manual Recording* at any time.
 
-Settings are stored in `%LOCALAPPDATA%\LeagueRecorder\config.json` and FFmpeg logs in `%LOCALAPPDATA%\LeagueRecorder\ffmpeg.log`.
+Settings are stored in `%LOCALAPPDATA%\LeagueRecorder\config.json` (Windows) or `~/.config/league-recorder/config.json` (macOS).
 
 == License
 

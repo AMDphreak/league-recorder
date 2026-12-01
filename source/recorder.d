@@ -99,6 +99,12 @@ string findFfmpeg(string customPath = null) {
                 }
             }
         }
+    } else version (OSX) {
+        foreach (candidate; ["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"]) {
+            if (exists(candidate) && isFile(candidate)) {
+                return candidate;
+            }
+        }
     }
 
     return "";
@@ -118,6 +124,22 @@ string[] buildFfmpegArgs(string ffmpegBin, string outputPath, int framerate = 30
             "-f", "gdigrab",
             "-framerate", fps.to!string,
             "-i", "desktop",
+            "-c:v", "libx264",
+            "-preset", "ultrafast",
+            "-crf", "23",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            outputPath
+        ];
+    } else version (OSX) {
+        return [
+            ffmpegBin,
+            "-y",
+            "-hide_banner",
+            "-loglevel", "warning",
+            "-f", "avfoundation",
+            "-framerate", fps.to!string,
+            "-i", "Capture screen 0:none",
             "-c:v", "libx264",
             "-preset", "ultrafast",
             "-crf", "23",

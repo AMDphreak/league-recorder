@@ -1,0 +1,143 @@
+# Desktop release workflow for League Recorder.
+# Platforms follow the `desktop` pattern restricted to OSes where League of Legends runs:
+#   - Windows: x64 + x86 installers (Inno Setup) & portable zips
+#   - macOS: arm64 + x64 .dmg installers (all currently working GitHub-hosted macOS runners)
+# Excluded (documented in README.adoc):
+#   - Linux & FreeBSD: League of Legends (Riot Vanguard) does not run on Linux or FreeBSD.
+#   - Windows ARM64: Riot Vanguard does not run on Windows ARM64 and dlangui does not bundle ARM64 libfreetype-6.dll.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version string for dry-run packaging (e.g. 0.1.1)"
+        required: false
+        default: "0.1.1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            triplet: windows-x64
+          - arch: x86
+            triplet: windows-x86
+    name: Build Windows (${{ matrix.arch }})
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+
+      - name: Determine version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $v = "${{ github.ref_name }}".TrimStart("v")
+          } else {
+            $v = "${{ inputs.version }}"
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Build Windows ${{ matrix.arch }} installer and portable archive
+        shell: pwsh
+        run: |
+          ./scripts/build_installer.ps1 -Version "${{ steps.ver.outputs.version }}" -Arch "${{ matrix.arch }}"
+
+      - name: Upload Windows ${{ matrix.arch }} artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.triplet }}
+          path: |
+            dist/LeagueRecorder-*-${{ matrix.triplet }}-setup.exe
+            dist/LeagueRecorder-*-${{ matrix.triplet }}-portable.zip
+          retention-days: 1
+
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+            triplet: macos-arm64
+          - os: macos-15-intel
+            arch: x64
+            triplet: macos-x64
+    name: Build macOS (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install SDL2 and FreeType
+        run: brew install sdl2 freetype
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+
+      - name: Determine version
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run unit tests
+        run: dub test --compiler=ldc2
+
+      - name: Build macOS ${{ matrix.arch }} .app and .dmg installer
+        run: |
+          chmod +x scripts/build_macos_dmg.sh
+          ./scripts/build_macos_dmg.sh "${{ steps.ver.outputs.version }}" "${{ matrix.arch }}"
+
+      - name: Upload macOS ${{ matrix.arch }} artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.triplet }}
+          path: |
+            dist/LeagueRecorder-*-${{ matrix.triplet }}.dmg
+          retention-days: 1
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: release-files
+        run: |
+          sha256sum LeagueRecorder-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: release-files/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

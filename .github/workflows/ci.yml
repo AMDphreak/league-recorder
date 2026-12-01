@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            arch: x86_64
+          - os: macos-15
+            name: macos-arm64
+            arch: aarch64
+    name: Test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install macOS GUI libraries
+        if: runner.os == 'macOS'
+        run: brew install sdl2 freetype
+
+      - uses: dlang-community/setup-dlang@v2
+        with:
+          compiler: ldc-latest
+
+      - name: Run unit tests
+        run: dub test --compiler=ldc2
+
+      - name: Verify debug build
+        run: dub build --compiler=ldc2

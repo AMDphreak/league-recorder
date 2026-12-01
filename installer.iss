@@ -1,9 +1,12 @@
 ; Inno Setup script for League Recorder
-; Build via: ISCC.exe /DMyAppVersion=0.1.0 installer.iss
+; Build via: ISCC.exe /DMyAppVersion=0.1.0 /DMyAppArch=x64 installer.iss
 
 #define MyAppName "League Recorder"
 #ifndef MyAppVersion
   #define MyAppVersion "0.1.0"
+#endif
+#ifndef MyAppArch
+  #define MyAppArch "x64"
 #endif
 #define MyAppPublisher "AMDphreak"
 #define MyAppURL "https://github.com/AMDphreak/league-recorder"
@@ -22,14 +25,16 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
+#if MyAppArch == "x64"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 AllowNoIcons=yes
 LicenseFile=LICENSE
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=dist
-OutputBaseFilename=LeagueRecorder-{#MyAppVersion}-windows-x64-setup
+OutputBaseFilename=LeagueRecorder-{#MyAppVersion}-windows-{#MyAppArch}-setup
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
