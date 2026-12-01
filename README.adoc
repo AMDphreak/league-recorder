@@ -1,0 +1,77 @@
+= League Recorder
+AMDphreak <rjamd@users.noreply.github.com>
+:toc: macro
+:toc-title:
+:toclevels: 2
+:homepage: https://github.com/AMDphreak/league-recorder
+
+A lightweight League of Legends gameplay video recorder GUI written in D.
+
+++++
+<details>
+<summary>Table of Contents</summary>
+++++
+toc::[]
+++++
+</details>
+++++
+
+== Introduction
+
+League Recorder automatically detects active League of Legends matches via the Riot Games Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`) and records gameplay to MP4 using `ffmpeg`.
+
+On Windows, League Recorder uses native WinHTTP (no external OpenSSL DLLs required) and automatically locates `ffmpeg` across `PATH`, the install folder, WinGet, Chocolatey, and Scoop.
+
+== Installing
+
+Download the latest Windows x64 installer (`LeagueRecorder-*-windows-x64-setup.exe`) or portable archive (`LeagueRecorder-*-windows-x64-portable.zip`) from the link:https://github.com/AMDphreak/league-recorder/releases[GitHub Releases] page.
+
+=== Runtime Prerequisite
+
+Recording requires `ffmpeg`. If you do not already have it installed:
+
+[source,powershell]
+----
+winget install Gyan.FFmpeg
+----
+
+== Building from Source
+
+=== Prerequisites
+
+* A D compiler (`ldc2` recommended, or `dmd`) and `dub`
+* link:https://jrsoftware.org/isdl.php[Inno Setup 6] (only needed for building the Windows installer; auto-installed via `winget` by the build script if missing)
+
+=== Run and Test
+
+[source,powershell]
+----
+dub test --compiler=ldc2
+dub run --compiler=ldc2
+----
+
+=== Build the Windows Installer
+
+[source,powershell]
+----
+./scripts/build_installer.ps1 -Version 0.1.0
+----
+
+This produces:
+
+* `dist/LeagueRecorder-0.1.0-windows-x64-setup.exe`
+* `dist/LeagueRecorder-0.1.0-windows-x64-portable.zip`
+* `dist/SHA256SUMS.txt`
+
+== Usage
+
+. Launch *League Recorder*.
+. Confirm the *FFmpeg* status line shows `Ready`.
+. Optionally edit *Recordings folder* and click *Save* (defaults to `%USERPROFILE%\Videos\League Recorder`).
+. Leave *Automatically record when a League game starts* checked for automatic recording, or click *Start Manual Recording* at any time.
+
+Settings are stored in `%LOCALAPPDATA%\LeagueRecorder\config.json` and FFmpeg logs in `%LOCALAPPDATA%\LeagueRecorder\ffmpeg.log`.
+
+== License
+
+This project is licensed under the AGPL-3.0 License - see the link:LICENSE[LICENSE] file for details.

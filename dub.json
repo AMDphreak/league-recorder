@@ -1,0 +1,35 @@
+{
+    "authors": [
+        "Ryan Johnson (AMDphreak)"
+    ],
+    "configurations": [
+        {
+            "dependencies": {
+                "dlangui": ">=0.10.0"
+            },
+            "excludedSourceFiles": [
+                "source/test_runner.d"
+            ],
+            "mainSourceFile": "source/app.d",
+            "name": "application",
+            "targetType": "executable"
+        },
+        {
+            "excludedSourceFiles": [
+                "source/app.d"
+            ],
+            "mainSourceFile": "source/test_runner.d",
+            "name": "unittest",
+            "targetType": "executable"
+        }
+    ],
+    "dependencies": {
+        "requests": ">=2.1.0"
+    },
+    "description": "A League of Legends game video recorder and recording manager GUI.",
+    "libs-windows": [
+        "winhttp"
+    ],
+    "license": "AGPL-3.0",
+    "name": "league-recorder"
+}

@@ -1,0 +1,20 @@
+# Allow-list gitignore: ignore everything by default, then allow tracked paths explicitly.
+*
+
+!.gitignore
+!CHANGELOG.adoc
+!LICENSE
+!README.adoc
+!dprint.jsonc
+!dub.json
+!installer.iss
+
+!scripts/
+!scripts/build_installer.ps1
+
+!source/
+!source/app.d
+!source/config.d
+!source/league_sdk.d
+!source/recorder.d
+!source/test_runner.d

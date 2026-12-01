@@ -1,0 +1,15 @@
+= Changelog
+
+All notable changes to League Recorder are documented in this file.
+
+== v0.1.0 - 2026-12-01
+
+=== Added
+
+* Automatic League of Legends match detection via the local Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`).
+* Native Windows WinHTTP client with localhost self-signed certificate support and zero external OpenSSL DLL dependencies.
+* Desktop screen recording via `ffmpeg` (`gdigrab` + H.264 `libx264` with `+faststart`) with automatic `ffmpeg` discovery across `PATH`, application directory, WinGet, Chocolatey, and Scoop.
+* DlangUI desktop GUI with live match status, manual start/stop recording, auto-record toggle, configurable output directory, and quick folder open.
+* Persistent JSON configuration stored under `%LOCALAPPDATA%\LeagueRecorder\config.json`.
+* Unit and integration test suite (`dub test`) covering config persistence, URL/JSON parsing, live mock HTTP client polling, and headless `ffmpeg` recording.
+* Inno Setup 6 Windows x64 installer (`installer.iss`), portable ZIP packaging, SHA-256 checksums, and turnkey build script (`scripts/build_installer.ps1`).
