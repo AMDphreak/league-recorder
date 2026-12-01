@@ -34,10 +34,6 @@ League Recorder targets the desktop platforms on which League of Legends actuall
 | Inno Setup installer (`.exe`), portable `.zip`
 | Primary League of Legends platform.
 
-| Windows `x86`
-| Inno Setup installer (`.exe`), portable `.zip`
-| Legacy 32-bit Windows build via LDC.
-
 | macOS `arm64` / `x64`
 | `.dmg` app bundle installer
 | Built via active GitHub-hosted macOS runners (`macos-15`, `macos-15-intel`).
@@ -47,6 +43,7 @@ League Recorder targets the desktop platforms on which League of Legends actuall
 
 * *Linux (`x64`, `arm64`, `x86`) and FreeBSD (`x64`, `arm64`, `x86`):* Excluded because League of Legends (Riot Vanguard) does not run on Linux or FreeBSD.
 * *Windows `arm64`:* Excluded because Riot Vanguard does not run on Windows ARM64 and `dlangui` 0.10.8 does not ship an ARM64 `libfreetype-6.dll`.
+* *Windows `x86`:* 32-bit Windows is no longer supported by League of Legends.
 
 == Installing
 
@@ -75,12 +72,11 @@ dub test --compiler=ldc2
 dub run --compiler=ldc2
 ----
 
-=== Build the Windows Installers
+=== Build the Windows Installer
 
 [source,powershell]
 ----
-./scripts/build_installer.ps1 -Version 0.1.0 -Arch x64
-./scripts/build_installer.ps1 -Version 0.1.0 -Arch x86
+./scripts/build_installer.ps1 -Version 0.1.1
 ----
 
 === Build the macOS DMG

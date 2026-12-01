@@ -2,6 +2,18 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.1.1 - 2026-12-01
+
+=== Added
+
+* macOS `avfoundation` screen capture and Homebrew `ffmpeg` discovery support in `source/recorder.d`.
+* macOS `.app` bundle and `.dmg` installer build script (`scripts/build_macos_dmg.sh`) for both `macos-arm64` (`macos-15`) and `macos-x64` (`macos-15-intel`).
+* GitHub Actions CI (`.github/workflows/ci.yml`), tag-triggered multi-platform release packaging (`.github/workflows/release.yml`), and monthly grouped Dependabot updates (`.github/dependabot.yml`).
+
+=== Changed
+
+* Documented supported desktop targets (Windows `x64`, macOS `arm64` and `x64`) and platform exclusions (Linux, FreeBSD, Windows `arm64`, Windows `x86`) in `README.adoc`.
+
 == v0.1.0 - 2026-12-01
 
 === Added
