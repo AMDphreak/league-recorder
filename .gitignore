@@ -6,7 +6,7 @@
 !LICENSE
 !README.adoc
 !dprint.jsonc
-!dub.json
+!dub.sdl
 !installer.iss
 
 !.github/
@@ -15,13 +15,22 @@
 !.github/workflows/ci.yml
 !.github/workflows/release.yml
 
+!platform/
+!platform/macos_host.m
+
 !scripts/
 !scripts/build_installer.ps1
 !scripts/build_macos_dmg.sh
 
 !source/
 !source/app.d
+!source/app_ui.d
 !source/config.d
+!source/gdi_backend.d
 !source/league_sdk.d
+!source/platform_host.d
 !source/recorder.d
+!source/recordings.d
 !source/test_runner.d
+!source/ui_icons.d
+!source/worker.d

@@ -1,9 +1,9 @@
 ; Inno Setup script for League Recorder
-; Build via: ISCC.exe /DMyAppVersion=0.1.0 /DMyAppArch=x64 installer.iss
+; Build via: ISCC.exe /DMyAppVersion=0.2.0 installer.iss
 
 #define MyAppName "League Recorder"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.2.0"
 #endif
 #ifndef MyAppArch
   #define MyAppArch "x64"
@@ -25,10 +25,8 @@ DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
-#if MyAppArch == "x64"
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-#endif
 AllowNoIcons=yes
 LicenseFile=LICENSE
 PrivilegesRequired=lowest
@@ -50,7 +48,6 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "libfreetype-6.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

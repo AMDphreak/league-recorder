@@ -11,12 +11,17 @@ struct AppConfig {
     string ffmpegPath;
     bool autoRecord = true;
     int framerate = 30;
+    string viewMode = "grid";
+    string lightPreset = "day";
+    string darkPreset = "dusk";
+    bool autoCheckUpdates = true;
+    bool verboseLogging = false;
 }
 
 /**
  * Returns the default directory for saved recordings.
  */
-string defaultRecordingsDir() {
+string defaultRecordingsDir() @safe {
     version (Windows) {
         string userProfile = environment.get("USERPROFILE", "");
         if (userProfile.length > 0) {
@@ -32,7 +37,7 @@ string defaultRecordingsDir() {
 /**
  * Returns the default path for persistent application configuration.
  */
-string defaultConfigPath() {
+string defaultConfigPath() @safe {
     version (Windows) {
         string localAppData = environment.get("LOCALAPPDATA", "");
         if (localAppData.length > 0) {
@@ -52,7 +57,7 @@ string defaultConfigPath() {
 /**
  * Returns the default path for ffmpeg log output.
  */
-string defaultFfmpegLogPath() {
+string defaultFfmpegLogPath() @safe {
     version (Windows) {
         string localAppData = environment.get("LOCALAPPDATA", "");
         if (localAppData.length > 0) {
@@ -65,21 +70,64 @@ string defaultFfmpegLogPath() {
 }
 
 /**
+ * Returns the default cache directory for generated recording thumbnails.
+ */
+string defaultThumbsDir() @safe {
+    version (Windows) {
+        string localAppData = environment.get("LOCALAPPDATA", "");
+        if (localAppData.length > 0) {
+            return buildPath(localAppData, "LeagueRecorder", "thumbs");
+        }
+        return buildPath(".", "thumbs");
+    } else {
+        string xdgCache = environment.get("XDG_CACHE_HOME", "");
+        if (xdgCache.length > 0) {
+            return buildPath(xdgCache, "league-recorder", "thumbs");
+        }
+        string home = environment.get("HOME", ".");
+        return buildPath(home, ".cache", "league-recorder", "thumbs");
+    }
+}
+
+/**
  * Returns a fresh AppConfig populated with safe defaults.
  */
-AppConfig defaultConfig() {
+AppConfig defaultConfig() @safe {
     AppConfig cfg;
     cfg.outputDir = defaultRecordingsDir();
     cfg.ffmpegPath = "";
     cfg.autoRecord = true;
     cfg.framerate = 30;
+    cfg.viewMode = "grid";
+    cfg.lightPreset = "day";
+    cfg.darkPreset = "dusk";
+    cfg.autoCheckUpdates = true;
+    cfg.verboseLogging = false;
     return cfg;
+}
+
+private bool readBoolField(JSONValue root, string key, bool fallback) @safe {
+    if (auto p = key in root) {
+        if (p.type == JSONType.true_) return true;
+        if (p.type == JSONType.false_) return false;
+    }
+    return fallback;
+}
+
+private string readStringField(JSONValue root, string key, string fallback, bool allowEmpty = false) @safe {
+    if (auto p = key in root) {
+        if (p.type == JSONType.string) {
+            string s = p.str.strip;
+            if (allowEmpty || s.length > 0) return s;
+        }
+    }
+    return fallback;
 }
 
 /**
  * Loads application configuration from disk, falling back to defaults on missing or invalid data.
  */
-AppConfig loadConfig(string path = defaultConfigPath()) {
+AppConfig loadConfig(string path = defaultConfigPath()) @safe {
     AppConfig cfg = defaultConfig();
     if (!exists(path)) {
         return cfg;
@@ -90,28 +138,22 @@ AppConfig loadConfig(string path = defaultConfigPath()) {
         if (root.type != JSONType.object) {
             return cfg;
         }
-        if (auto p = "outputDir" in root) {
-            if (p.type == JSONType.string && p.str.strip.length > 0) {
-                cfg.outputDir = p.str.strip;
-            }
-        }
-        if (auto p = "ffmpegPath" in root) {
-            if (p.type == JSONType.string) {
-                cfg.ffmpegPath = p.str.strip;
-            }
-        }
-        if (auto p = "autoRecord" in root) {
-            if (p.type == JSONType.true_) {
-                cfg.autoRecord = true;
-            } else if (p.type == JSONType.false_) {
-                cfg.autoRecord = false;
-            }
-        }
+        cfg.outputDir = readStringField(root, "outputDir", cfg.outputDir, false);
+        cfg.ffmpegPath = readStringField(root, "ffmpegPath", cfg.ffmpegPath, true);
+        cfg.autoRecord = readBoolField(root, "autoRecord", cfg.autoRecord);
         if (auto p = "framerate" in root) {
             if (p.type == JSONType.integer && p.integer >= 10 && p.integer <= 120) {
                 cfg.framerate = cast(int) p.integer;
             }
         }
+        string vm = readStringField(root, "viewMode", cfg.viewMode, false);
+        if (vm == "grid" || vm == "list") {
+            cfg.viewMode = vm;
+        }
+        cfg.lightPreset = readStringField(root, "lightPreset", cfg.lightPreset, false);
+        cfg.darkPreset = readStringField(root, "darkPreset", cfg.darkPreset, false);
+        cfg.autoCheckUpdates = readBoolField(root, "autoCheckUpdates", cfg.autoCheckUpdates);
+        cfg.verboseLogging = readBoolField(root, "verboseLogging", cfg.verboseLogging);
     } catch (Exception) {
         // Fall back to defaults on malformed config
     }
@@ -122,7 +164,7 @@ AppConfig loadConfig(string path = defaultConfigPath()) {
 /**
  * Saves application configuration to disk as formatted JSON.
  */
-bool saveConfig(const AppConfig cfg, string path = defaultConfigPath()) {
+bool saveConfig(const AppConfig cfg, string path = defaultConfigPath()) @safe {
     try {
         string parent = dirName(path);
         if (parent.length > 0 && parent != "." && !exists(parent)) {
@@ -134,6 +176,11 @@ bool saveConfig(const AppConfig cfg, string path = defaultConfigPath()) {
         root["ffmpegPath"] = JSONValue(cfg.ffmpegPath);
         root["autoRecord"] = JSONValue(cfg.autoRecord);
         root["framerate"] = JSONValue(cfg.framerate >= 10 && cfg.framerate <= 120 ? cfg.framerate : 30);
+        root["viewMode"] = JSONValue((cfg.viewMode == "grid" || cfg.viewMode == "list") ? cfg.viewMode : "grid");
+        root["lightPreset"] = JSONValue(cfg.lightPreset.length > 0 ? cfg.lightPreset : "day");
+        root["darkPreset"] = JSONValue(cfg.darkPreset.length > 0 ? cfg.darkPreset : "dusk");
+        root["autoCheckUpdates"] = JSONValue(cfg.autoCheckUpdates);
+        root["verboseLogging"] = JSONValue(cfg.verboseLogging);
 
         write(path, root.toPrettyString() ~ "\n");
         return true;
@@ -157,6 +204,9 @@ unittest {
     auto missing = loadConfig(cfgPath);
     assert(missing.autoRecord == true);
     assert(missing.framerate == 30);
+    assert(missing.viewMode == "grid");
+    assert(missing.lightPreset == "day");
+    assert(missing.darkPreset == "dusk");
     assert(missing.outputDir.length > 0);
 
     AppConfig custom;
@@ -164,6 +214,11 @@ unittest {
     custom.ffmpegPath = "C:\\tools\\ffmpeg.exe";
     custom.autoRecord = false;
     custom.framerate = 60;
+    custom.viewMode = "list";
+    custom.lightPreset = "leather-light";
+    custom.darkPreset = "oled";
+    custom.autoCheckUpdates = false;
+    custom.verboseLogging = true;
 
     assert(saveConfig(custom, cfgPath));
     auto loaded = loadConfig(cfgPath);
@@ -171,10 +226,16 @@ unittest {
     assert(loaded.ffmpegPath == custom.ffmpegPath);
     assert(loaded.autoRecord == false);
     assert(loaded.framerate == 60);
+    assert(loaded.viewMode == "list");
+    assert(loaded.lightPreset == "leather-light");
+    assert(loaded.darkPreset == "oled");
+    assert(loaded.autoCheckUpdates == false);
+    assert(loaded.verboseLogging == true);
 
     // Malformed JSON should gracefully fall back to defaults
     write(cfgPath, "{not valid json");
     auto fallback = loadConfig(cfgPath);
     assert(fallback.autoRecord == true);
     assert(fallback.framerate == 30);
+    assert(fallback.viewMode == "grid");
 }

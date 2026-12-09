@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.2.0}"
 ARCH="${2:-$(uname -m)}"
 case "$ARCH" in
   x86_64|amd64) ARCH="x64" ;;
@@ -11,7 +11,7 @@ esac
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "--- Building League Recorder release (macOS $ARCH) ---"
+echo "--- Building League Recorder release (macOS $ARCH, native Cocoa/CoreGraphics + tgc) ---"
 dub build --compiler=ldc2 --build=release
 
 APP_NAME="League Recorder.app"

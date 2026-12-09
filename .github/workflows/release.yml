@@ -4,7 +4,7 @@
 #   - macOS: arm64 + x64 .dmg installers (all currently working GitHub-hosted macOS runners)
 # Excluded (documented in README.adoc):
 #   - Linux & FreeBSD: League of Legends (Riot Vanguard) does not run on Linux or FreeBSD.
-#   - Windows ARM64: Riot Vanguard does not run on Windows ARM64 and dlangui does not bundle ARM64 libfreetype-6.dll.
+#   - Windows ARM64: Riot Vanguard does not run on Windows ARM64.
 #   - Windows x86: 32-bit Windows is heritage-only and unsupported by League of Legends.
 name: Release
 
@@ -15,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version string for dry-run packaging (e.g. 0.1.1)"
+        description: "Version string for dry-run packaging (e.g. 0.2.0)"
         required: false
-        default: "0.1.1"
+        default: "0.2.0"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -84,9 +84,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install SDL2 and FreeType
-        run: brew install sdl2 freetype
-
       - uses: dlang-community/setup-dlang@v2
         with:
           compiler: ldc-latest
@@ -122,16 +119,28 @@ jobs:
     needs: [build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: dev-centr/app-essentials
+          path: app-essentials
+
       - uses: actions/download-artifact@v8
         with:
           path: release-files
           merge-multiple: true
 
-      - name: Generate SHA256SUMS.txt
-        working-directory: release-files
+      - name: Generate SHA256SUMS.txt and latest.json update feed
+        shell: pwsh
         run: |
-          sha256sum LeagueRecorder-* > SHA256SUMS.txt
-          cat SHA256SUMS.txt
+          & ./app-essentials/scripts/emit-update-feed.ps1 `
+            -App "league-recorder" `
+            -Version "${{ github.ref_name }}" `
+            -Repo "${{ github.repository }}" `
+            -Tag "${{ github.ref_name }}" `
+            -ArtifactsDir "release-files" `
+            -OutDir "release-files"
+          Get-Content release-files/SHA256SUMS.txt
+          Get-Content release-files/latest.json
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v3

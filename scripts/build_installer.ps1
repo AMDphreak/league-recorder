@@ -1,6 +1,6 @@
 param(
-    [string]$Version = "0.1.0",
-    [ValidateSet("x64", "x86")]
+    [string]$Version = "0.2.0",
+    [ValidateSet("x64")]
     [string]$Arch = "x64",
     [switch]$SkipTests
 )
@@ -19,7 +19,7 @@ try {
         throw "No D compiler (ldc2 or dmd) found in PATH."
     }
 
-    $dubArch = if ($Arch -eq "x86") { "x86" } else { "x86_64" }
+    $dubArch = "x86_64"
 
     if (-not $SkipTests) {
         Write-Host "--- Running unit tests ($compiler, $dubArch) ---" -ForegroundColor Cyan
@@ -31,10 +31,8 @@ try {
     & dub build --compiler=$compiler --arch=$dubArch --build=release
     if ($LASTEXITCODE -ne 0) { throw "dub build failed with exit code $LASTEXITCODE" }
 
-    foreach ($artifact in @("league-recorder.exe", "libfreetype-6.dll")) {
-        if (-not (Test-Path $artifact)) {
-            throw "Expected build artifact missing: $artifact"
-        }
+    if (-not (Test-Path "league-recorder.exe")) {
+        throw "Expected build artifact missing: league-recorder.exe"
     }
 
     function Find-Iscc {
@@ -73,7 +71,7 @@ try {
     Write-Host "--- Creating Portable ZIP ($Arch) ---" -ForegroundColor Cyan
     $portableZip = Join-Path "dist" "LeagueRecorder-$Version-windows-$Arch-portable.zip"
     if (Test-Path $portableZip) { Remove-Item $portableZip -Force }
-    Compress-Archive -Path "league-recorder.exe", "libfreetype-6.dll", "LICENSE" -DestinationPath $portableZip
+    Compress-Archive -Path "league-recorder.exe", "LICENSE" -DestinationPath $portableZip
 
     $setupExe = Join-Path "dist" "LeagueRecorder-$Version-windows-$Arch-setup.exe"
     $sumsPath = Join-Path "dist" "SHA256SUMS.txt"

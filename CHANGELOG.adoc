@@ -2,6 +2,22 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.2.0 - 2026-12-09
+
+=== Changed
+
+* Migrated the desktop UI from `dlangui` to `dui` (`~>0.1.8`) and `dew` (`~>0.1.10`) with the `tgc` (`~>0.2.1`) thread-local garbage collector (`versions "Tgc_default"`).
+* Replaced `SoftwareBackend`/FreeType with native Win32 GDI+/ClearType rendering on Windows (`source/gdi_backend.d`) and Cocoa/CoreGraphics/CoreText on macOS (`platform/macos_host.m`), eliminating external runtime DLL/Homebrew UI dependencies.
+
+=== Added
+
+* Responsive Recordings Library with Grid and List view modes, real `ffmpeg`-extracted 16:9 thumbnails cached in `.lrthumb`, search & mode filtering (`All`, `Auto`, `Manual`), Play, Reveal in Folder, and Delete confirmation dialog.
+* Compact top-bar status composite control showing live League match/recording state and FFmpeg availability side by side.
+* Light/dark theming powered by `HCI-Nerdz/theme-engine`, following OS theme changes automatically with a top-right theme toggle button and selectable light/dark presets in Settings.
+* Standardized 3-card *Updates & Diagnostics* section (`dev-centr/app-essentials` + `dui.updates_diagnostics`) with rotating logs, redacted debug copy/dump export, and update checks.
+* Thread-safe POD worker queues (`source/worker.d`) for background League API polling and thumbnail extraction under `tgc`.
+* `latest.json` (`devcentr.update-feed/v1`) and `SHA256SUMS.txt` release feed generation in `.github/workflows/release.yml`.
+
 == v0.1.1 - 2026-12-01
 
 === Added
@@ -21,7 +37,4 @@ All notable changes to League Recorder are documented in this file.
 * Automatic League of Legends match detection via the local Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`).
 * Native Windows WinHTTP client with localhost self-signed certificate support and zero external OpenSSL DLL dependencies.
 * Desktop screen recording via `ffmpeg` (`gdigrab` + H.264 `libx264` with `+faststart`) with automatic `ffmpeg` discovery across `PATH`, application directory, WinGet, Chocolatey, and Scoop.
-* DlangUI desktop GUI with live match status, manual start/stop recording, auto-record toggle, configurable output directory, and quick folder open.
 * Persistent JSON configuration stored under `%LOCALAPPDATA%\LeagueRecorder\config.json`.
-* Unit and integration test suite (`dub test`) covering config persistence, URL/JSON parsing, live mock HTTP client polling, and headless `ffmpeg` recording.
-* Inno Setup 6 Windows x64 installer (`installer.iss`), portable ZIP packaging, SHA-256 checksums, and turnkey build script (`scripts/build_installer.ps1`).

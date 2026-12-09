@@ -5,7 +5,7 @@ AMDphreak <rjamd@users.noreply.github.com>
 :toclevels: 2
 :homepage: https://github.com/AMDphreak/league-recorder
 
-A lightweight League of Legends gameplay video recorder GUI written in D.
+A modern League of Legends gameplay video recorder and library manager written in D with **DUI**, **Dew**, **tgc**, **HCI-Nerdz Theme Engine**, and **App Essentials**.
 
 ++++
 <details>
@@ -18,9 +18,15 @@ toc::[]
 
 == Introduction
 
-League Recorder automatically detects active League of Legends matches via the Riot Games Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`) and records gameplay to MP4 using `ffmpeg`.
+League Recorder automatically detects active League of Legends matches via the Riot Games Live Client Data API (`https://127.0.0.1:2999/liveclientdata/allgamedata`), records gameplay to MP4 using `ffmpeg`, extracts 16:9 video thumbnails, and lets you browse, play, reveal, or delete recorded games in Grid or List views.
 
-On Windows, League Recorder uses native WinHTTP (no external OpenSSL DLLs required) and automatically locates `ffmpeg` across `PATH`, the install folder, WinGet, Chocolatey, and Scoop. On macOS, it uses `avfoundation` capture and checks `PATH` plus Homebrew locations.
+=== Highlights
+
+* **Top-bar Status Composite & Controls:** Live League match/recording status and `ffmpeg` readiness indicator grouped in a compact top-bar pill alongside Record/Stop and Light/Dark theme controls.
+* **Recordings Library:** Searchable Grid and List views with cached video thumbnails, match/mode badges, duration and size metadata, Play, Open Folder, and Delete confirmation.
+* **Theming (`HCI-Nerdz/theme-engine`):** Native light and dark themes following the OS color scheme with live switching and selectable presets (`Day`, `Dusk`, `Leather`, `Paper`, `OLED`, `Pastels`).
+* **Native Rendering & Realtime GC:** Uses `dui` + `dew` with Win32 GDI+/ClearType on Windows, Cocoa/CoreGraphics/CoreText on macOS, and the `tgc` thread-local garbage collector so background polling and thumbnail extraction never stall the UI.
+* **Updates & Diagnostics (`dev-centr/app-essentials`):** Built-in release update checks, redacted debug reports/dumps, rotating logs, and verbose logging controls under *Settings*.
 
 == Supported Platforms
 
@@ -32,18 +38,18 @@ League Recorder targets the desktop platforms on which League of Legends actuall
 
 | Windows `x64`
 | Inno Setup installer (`.exe`), portable `.zip`
-| Primary League of Legends platform.
+| Primary League of Legends platform. Native WinHTTP + GDI+/ClearType (zero external DLLs).
 
 | macOS `arm64` / `x64`
 | `.dmg` app bundle installer
-| Built via active GitHub-hosted macOS runners (`macos-15`, `macos-15-intel`).
+| Native Cocoa + CoreGraphics + CoreText, built via active GitHub-hosted macOS runners (`macos-15`, `macos-15-intel`).
 |===
 
 === Excluded Platforms
 
 * *Linux (`x64`, `arm64`, `x86`) and FreeBSD (`x64`, `arm64`, `x86`):* Excluded because League of Legends (Riot Vanguard) does not run on Linux or FreeBSD.
-* *Windows `arm64`:* Excluded because Riot Vanguard does not run on Windows ARM64 and `dlangui` 0.10.8 does not ship an ARM64 `libfreetype-6.dll`.
-* *Windows `x86`:* 32-bit Windows is no longer supported by League of Legends.
+* *Windows `arm64`:* Excluded because Riot Vanguard does not run on Windows ARM64.
+* *Windows `x86`:* 32-bit Windows is heritage-only and unsupported by League of Legends.
 
 == Installing
 
@@ -51,7 +57,7 @@ Download the latest installer or portable archive for your platform from the lin
 
 === Runtime Prerequisite
 
-Recording requires `ffmpeg`:
+Recording and thumbnail extraction require `ffmpeg`:
 
 * *Windows:* `winget install Gyan.FFmpeg`
 * *macOS:* `brew install ffmpeg`
@@ -60,9 +66,9 @@ Recording requires `ffmpeg`:
 
 === Prerequisites
 
-* A D compiler (`ldc2` recommended, or `dmd`) and `dub`
+* A D compiler (`ldc2` recommended) and `dub`
 * *Windows installer:* link:https://jrsoftware.org/isdl.php[Inno Setup 6] (auto-installed via `winget` by the build script if missing)
-* *macOS:* `brew install sdl2 freetype`
+* *macOS:* Xcode Command Line Tools (`clang` + Cocoa/CoreGraphics/CoreText frameworks)
 
 === Run and Test
 
@@ -76,24 +82,24 @@ dub run --compiler=ldc2
 
 [source,powershell]
 ----
-./scripts/build_installer.ps1 -Version 0.1.1
+./scripts/build_installer.ps1 -Version 0.2.0
 ----
 
 === Build the macOS DMG
 
 [source,bash]
 ----
-./scripts/build_macos_dmg.sh 0.1.0 arm64
+./scripts/build_macos_dmg.sh 0.2.0 arm64
 ----
 
 == Usage
 
 . Launch *League Recorder*.
-. Confirm the *FFmpeg* status line shows `Ready`.
-. Optionally edit *Recordings folder* and click *Save* (defaults to `%USERPROFILE%\Videos\League Recorder` on Windows or `~/Videos/League Recorder` on macOS).
-. Leave *Automatically record when a League game starts* checked for automatic recording, or click *Start Manual Recording* at any time.
+. Check the top-bar status pill to confirm *FFmpeg* is ready.
+. Open *Settings* to customize your *Recordings Folder*, capture framerate (`30`/`60 fps`), Light/Dark theme preset, or diagnostics/update preferences.
+. Leave auto-recording enabled to capture League matches automatically, or click *Record* at any time.
 
-Settings are stored in `%LOCALAPPDATA%\LeagueRecorder\config.json` (Windows) or `~/.config/league-recorder/config.json` (macOS).
+Settings are stored in `%LOCALAPPDATA%\LeagueRecorder\config.json` (Windows) or `~/.config/league-recorder/config.json` (macOS). Application logs and debug dumps are managed under *Settings -> Application Logs*.
 
 == License
 

@@ -1,277 +1,172 @@
-import config;
-import core.atomic : atomicLoad, atomicStore;
-import core.thread : Thread;
-import core.time : seconds;
-import dlangui;
-import league_sdk;
-import recorder;
+module app;
+
+import app_ui;
+import dew;
+import dew.inspect : auditLayout;
+import dew.screenshot : ScreenshotBackend, encodeRgbaToPng;
+import dui;
+import platform_host;
 import std.algorithm : canFind;
-import std.conv : to;
-import std.datetime : Clock;
-import std.file : exists, mkdirRecurse;
+import std.file : exists, mkdirRecurse, write;
 import std.format : format;
-import std.path : baseName, buildPath;
-import std.string : strip;
+import std.path : buildPath;
+import std.stdio : stderr, writeln;
+import tgc.gcobj;
 
-mixin APP_ENTRY_POINT;
-
-/**
- * Main UI Frame for League Recorder.
- */
-class MainFrame : VerticalLayout {
-    private LeagueClient _league;
-    private GameRecorder _recorder;
-    private AppConfig _config;
-    private TextWidget _titleText;
-    private TextWidget _statusText;
-    private TextWidget _detailText;
-    private TextWidget _ffmpegText;
-    private EditLine _outputDirEdit;
-    private CheckBox _autoRecordCheck;
-    private Button _recordBtn;
-    private shared bool _shuttingDown = false;
-    private bool _manualRecording = false;
-    private bool _autoRecording = false;
-
-    this(bool startPolling = true) {
-        super("MainFrame");
-        _config = loadConfig();
-        _league = new LeagueClient();
-        _recorder = new GameRecorder(_config.ffmpegPath, defaultFfmpegLogPath());
-
-        layoutWidth = FILL_PARENT;
-        layoutHeight = FILL_PARENT;
-        padding = Rect(16, 16, 16, 16);
-
-        _titleText = new TextWidget("TitleText", "League Recorder"d);
-        _titleText.fontSize = 20;
-        _titleText.fontWeight = 700;
-        _titleText.margins = Rect(0, 0, 0, 10);
-        addChild(_titleText);
-
-        _statusText = new TextWidget("StatusText", "Status: Waiting for League of Legends game..."d);
-        _statusText.fontSize = 15;
-        _statusText.margins = Rect(0, 0, 0, 6);
-        addChild(_statusText);
-
-        _detailText = new TextWidget("DetailText", "Ready. Games on https://127.0.0.1:2999 will auto-record."d);
-        _detailText.margins = Rect(0, 0, 0, 12);
-        addChild(_detailText);
-
-        string ffPath = _recorder.resolvedFfmpegPath();
-        dstring ffStatus = ffPath.length > 0
-            ? ("FFmpeg: Ready (" ~ ffPath ~ ")").to!dstring
-            : "FFmpeg: Not found (run: winget install Gyan.FFmpeg)"d;
-        _ffmpegText = new TextWidget("FfmpegText", ffStatus);
-        _ffmpegText.margins = Rect(0, 0, 0, 12);
-        addChild(_ffmpegText);
-
-        auto dirLabel = new TextWidget("DirLabel", "Recordings folder:"d);
-        dirLabel.margins = Rect(0, 0, 0, 4);
-        addChild(dirLabel);
-
-        auto dirRow = new HorizontalLayout("DirRow");
-        dirRow.layoutWidth = FILL_PARENT;
-        dirRow.margins = Rect(0, 0, 0, 12);
-
-        _outputDirEdit = new EditLine("OutputDirEdit", _config.outputDir.to!dstring);
-        _outputDirEdit.layoutWidth = FILL_PARENT;
-        dirRow.addChild(_outputDirEdit);
-
-        auto saveDirBtn = new Button("SaveDirBtn", "Save"d);
-        saveDirBtn.margins = Rect(8, 0, 0, 0);
-        saveDirBtn.click = delegate(Widget src) {
-            this.handleSaveSettings();
-            return true;
-        };
-        dirRow.addChild(saveDirBtn);
-
-        auto openDirBtn = new Button("OpenDirBtn", "Open Folder"d);
-        openDirBtn.margins = Rect(8, 0, 0, 0);
-        openDirBtn.click = delegate(Widget src) {
-            this.handleOpenFolder();
-            return true;
-        };
-        dirRow.addChild(openDirBtn);
-
-        addChild(dirRow);
-
-        _autoRecordCheck = new CheckBox("AutoRecordCheck", "Automatically record when a League game starts"d);
-        _autoRecordCheck.checked = _config.autoRecord;
-        _autoRecordCheck.margins = Rect(0, 0, 0, 16);
-        _autoRecordCheck.checkChange = delegate(Widget src, bool checked) {
-            _config.autoRecord = checked;
-            saveConfig(_config);
-            return true;
-        };
-        addChild(_autoRecordCheck);
-
-        _recordBtn = new Button("RecordBtn", "Start Manual Recording"d);
-        _recordBtn.layoutWidth = FILL_PARENT;
-        _recordBtn.click = delegate(Widget src) {
-            this.handleManualToggle();
-            return true;
-        };
-        addChild(_recordBtn);
-
-        if (startPolling) {
-            auto t = new Thread(&pollLeague);
-            t.isDaemon = true;
-            t.start();
-        }
-    }
-
-    private string currentOutputDir() {
-        string edited = _outputDirEdit.text.to!string.strip;
-        if (edited.length > 0) {
-            return edited;
-        }
-        return _config.outputDir.length > 0 ? _config.outputDir : defaultRecordingsDir();
-    }
-
-    final void handleSaveSettings() {
-        _config.outputDir = currentOutputDir();
-        _config.autoRecord = _autoRecordCheck.checked;
-        if (saveConfig(_config)) {
-            _detailText.text = ("Saved settings. Output: " ~ _config.outputDir).to!dstring;
-        } else {
-            _detailText.text = "Failed to save settings."d;
-        }
-    }
-
-    final void handleOpenFolder() {
-        string dir = currentOutputDir();
-        try {
-            if (!exists(dir)) {
-                mkdirRecurse(dir);
-            }
-            Platform.instance.showInFileManager(dir);
-        } catch (Exception e) {
-            _detailText.text = ("Could not open folder: " ~ e.msg).to!dstring;
-        }
-    }
-
-    final void handleManualToggle() {
-        if (_recorder.isRecording) {
-            string savedPath = _recorder.outputPath;
-            bool ok = _recorder.stop();
-            _manualRecording = false;
-            _autoRecording = false;
-            _recordBtn.text = "Start Manual Recording"d;
-            _statusText.text = "Status: Waiting for League of Legends game..."d;
-            if (ok) {
-                _detailText.text = ("Saved recording: " ~ baseName(savedPath)).to!dstring;
-            } else {
-                _detailText.text = ("Stopped with warning: " ~ _recorder.lastError).to!dstring;
-            }
-            return;
-        }
-
-        string outDir = currentOutputDir();
-        string fullPath = buildPath(outDir, makeRecordingFilename("manual_record", Clock.currTime()));
-        if (_recorder.start(fullPath, _config.framerate)) {
-            _manualRecording = true;
-            _autoRecording = false;
-            _recordBtn.text = "Stop Recording"d;
-            _statusText.text = "Status: Recording (Manual)"d;
-            _detailText.text = ("Recording to: " ~ baseName(fullPath)).to!dstring;
-        } else {
-            _detailText.text = _recorder.lastError.to!dstring;
-        }
-    }
-
-    final void shutdown() {
-        atomicStore(_shuttingDown, true);
-        if (_recorder.isRecording) {
-            _recorder.stop();
-        }
-        _manualRecording = false;
-        _autoRecording = false;
-    }
-
-    private void pollLeague() {
-        while (!atomicLoad(_shuttingDown)) {
-            try {
-                auto info = _league.getGameInfo();
-
-                if (!atomicLoad(_shuttingDown)) {
-                    _statusText.executeInUiThread(() {
-                        if (atomicLoad(_shuttingDown)) {
-                            return;
-                        }
-
-                        if (info.isRunning) {
-                            string modeLabel = info.gameMode.length > 0 ? info.gameMode : "In Progress";
-                            if (_manualRecording && _recorder.isRecording) {
-                                _statusText.text = ("Status: Recording (Manual) - " ~ modeLabel).to!dstring;
-                            } else if (_config.autoRecord && !_recorder.isRecording) {
-                                string outDir = currentOutputDir();
-                                string fullPath = buildPath(outDir, makeRecordingFilename("league_game", Clock.currTime()));
-                                if (_recorder.start(fullPath, _config.framerate)) {
-                                    _autoRecording = true;
-                                    _manualRecording = false;
-                                    _recordBtn.text = "Stop Recording"d;
-                                    _statusText.text = ("Status: Recording (Auto) - " ~ modeLabel).to!dstring;
-                                    _detailText.text = ("Recording to: " ~ baseName(fullPath)).to!dstring;
-                                } else {
-                                    _statusText.text = ("Status: Game Detected (" ~ modeLabel ~ ")").to!dstring;
-                                    _detailText.text = _recorder.lastError.to!dstring;
-                                }
-                            } else if (_autoRecording && _recorder.isRecording) {
-                                _statusText.text = ("Status: Recording (Auto) - " ~ modeLabel).to!dstring;
-                            } else {
-                                _statusText.text = ("Status: Game In Progress (" ~ modeLabel ~ ")").to!dstring;
-                            }
-                        } else {
-                            // Never stop a user-initiated manual recording when no game is running
-                            if (_autoRecording && _recorder.isRecording) {
-                                string savedPath = _recorder.outputPath;
-                                _recorder.stop();
-                                _autoRecording = false;
-                                _recordBtn.text = "Start Manual Recording"d;
-                                _detailText.text = ("Game ended. Saved: " ~ baseName(savedPath)).to!dstring;
-                            }
-                            if (!_manualRecording || !_recorder.isRecording) {
-                                _manualRecording = false;
-                                _statusText.text = "Status: Waiting for League of Legends game..."d;
-                            }
-                        }
-                    });
-                }
-            } catch (Exception) {
-                // Keep polling thread alive across transient errors
-            }
-
-            Thread.sleep(seconds(5));
-        }
+version (Windows) {
+    private bool hasValidStdHandle(uint stdId) @trusted nothrow @nogc {
+        import core.sys.windows.windows : GetStdHandle, GetFileType,
+            INVALID_HANDLE_VALUE, FILE_TYPE_UNKNOWN;
+        auto h = GetStdHandle(stdId);
+        return h !is null && h != INVALID_HANDLE_VALUE && GetFileType(h) != FILE_TYPE_UNKNOWN;
     }
 }
 
-/**
- * Application Entry
- */
-extern (C) int UIAppMain(string[] args) {
-    bool smokeTest = args.canFind("--smoke-test");
+private void safePrint(T...)(T args) @trusted nothrow {
+    version (Windows) {
+        import core.sys.windows.windows : STD_OUTPUT_HANDLE;
+        if (!hasValidStdHandle(STD_OUTPUT_HANDLE)) return;
+    }
+    try {
+        writeln(args);
+    } catch (Throwable) {
+    }
+}
 
-    auto window = Platform.instance.createWindow(
-        "League Recorder"d,
-        null,
-        WindowFlag.Resizable,
-        560,
-        320
-    );
-    auto frame = new MainFrame(!smokeTest);
-    window.mainWidget = frame;
-    window.onClose = delegate() {
-        frame.shutdown();
-    };
+private void safeErr(T...)(T args) @trusted nothrow {
+    version (Windows) {
+        import core.sys.windows.windows : STD_ERROR_HANDLE;
+        if (!hasValidStdHandle(STD_ERROR_HANDLE)) return;
+    }
+    try {
+        stderr.writeln(args);
+    } catch (Throwable) {
+    }
+}
 
-    if (smokeTest) {
-        frame.shutdown();
-        window.close();
+private int renderScreenshots(ref LeagueRecorderModel model, ref DuiApp app, string outDir) @trusted {
+    if (!exists(outDir)) mkdirRecurse(outDir);
+
+    RenderBackend backend;
+    ScreenshotBackend shot;
+    version (Windows) {
+        import gdi_backend : GdiBackend;
+        auto gdi = new GdiBackend(1160, 760);
+        backend = gdi;
+        shot = gdi;
+    } else {
+        auto sw = new SoftwareBackend(1160, 760);
+        backend = sw;
+        shot = sw;
+    }
+    scope (exit) backend.shutdown();
+
+    app.dew.backend = backend;
+    app.resize(1160, 760);
+
+    struct ShotSpec {
+        string filename;
+        size_t page;
+        size_t viewMode;
+        ThemeMode theme;
+    }
+
+    ShotSpec[] specs = [
+        ShotSpec("light-grid.png", 0, 0, ThemeMode.light),
+        ShotSpec("dark-grid.png", 0, 0, ThemeMode.dark),
+        ShotSpec("dark-list.png", 0, 1, ThemeMode.dark),
+        ShotSpec("dark-settings.png", 1, 0, ThemeMode.dark),
+    ];
+
+    foreach (spec; specs) {
+        model.activePage = spec.page;
+        model.viewModeIdx = spec.viewMode;
+        model.themeCtrl.setMode(spec.theme, 1f);
+        model.themeCtrl.tick(10f);
+        model.themeCtrl.applyTo(app);
+        app.requestRebuild();
+        app.frame(0);
+
+        auto issues = auditLayout(app.dew.ui.store, app.dew.root, app.dew.list);
+        if (issues.length > 0) {
+            safeErr("Layout audit failed for ", spec.filename, ": ", issues[0].detail);
+            return 2;
+        }
+
+        ubyte[] rgba;
+        uint w, h;
+        if (!shot.captureRgba(rgba, w, h)) {
+            safeErr("Failed to capture framebuffer for ", spec.filename);
+            return 3;
+        }
+        auto png = encodeRgbaToPng(rgba, w, h);
+        write(buildPath(outDir, spec.filename), png);
+    }
+
+    safePrint("Rendered ", specs.length, " screenshots cleanly to ", outDir);
+    return 0;
+}
+
+int main(string[] args) {
+    installNativeTextMeasure();
+
+    LeagueRecorderModel model;
+    DuiApp app;
+    model.initialize(app);
+    scope (exit) model.shutdown();
+
+    if (args.canFind("--smoke-test")) {
+        auto sw = new SoftwareBackend(1160, 760);
+        app.init((ref UiBuilder ui) => model.buildRoot(ui), sw);
+        model.bindHostApp(app);
+
+        foreach (dims; [[860, 580], [1160, 760]]) {
+            app.resize(cast(float) dims[0], cast(float) dims[1]);
+            foreach (page; [0, 1]) {
+                model.activePage = page;
+                app.frame(16f);
+                auto issues = auditLayout(app.dew.ui.store, app.dew.root, app.dew.list);
+                if (issues.length > 0) {
+                    safeErr(format("Smoke test layout issue at %dx%d page=%d: %s",
+                        dims[0], dims[1], page, issues[0].detail));
+                    return 2;
+                }
+            }
+        }
+        safePrint("league-recorder smoke test PASSED.");
         return 0;
     }
 
-    window.show();
-    return Platform.instance.enterMessageLoop();
+    foreach (i, arg; args) {
+        if (arg == "--render-screenshots" && i + 1 < args.length) {
+            // Generate missing thumbnails synchronously so screenshots show real video frames
+            if (model.detectedFfmpeg.length) {
+                import config : defaultThumbsDir;
+                import recordings : generateThumbnailWithFfmpeg, thumbCachePath;
+                string td = defaultThumbsDir();
+                foreach (ref item; model.items) {
+                    if (!item.thumbReady) {
+                        string cp = thumbCachePath(td, item.filePath, item.mtimeUnix);
+                        generateThumbnailWithFfmpeg(model.detectedFfmpeg, item.filePath, cp);
+                    }
+                }
+                model.refreshRecordings(false);
+            }
+            app.init((ref UiBuilder ui) => model.buildRoot(ui), null);
+            model.bindHostApp(app);
+            return renderScreenshots(model, app, args[i + 1]);
+        }
+    }
+
+    app.init((ref UiBuilder ui) => model.buildRoot(ui), null);
+    model.bindHostApp(app);
+    model.startWorkers();
+
+    DesktopHostCallbacks hooks;
+    hooks.onTick = (float dtMs) @trusted { model.onTick(dtMs); };
+    hooks.onWheel = (float dy) @safe { model.onScrollWheel(dy); };
+    hooks.onSystemThemeChanged = (ThemeMode m) @trusted { model.onSystemThemeChanged(m); };
+    hooks.onShutdown = () @trusted { model.shutdown(); };
+
+    return runDesktopWindow(app, APP_NAME, hooks, 1160, 760);
 }

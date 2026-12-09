@@ -18,18 +18,12 @@ jobs:
         include:
           - os: windows-latest
             name: windows-x64
-            arch: x86_64
           - os: macos-15
             name: macos-arm64
-            arch: aarch64
     name: Test (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install macOS GUI libraries
-        if: runner.os == 'macOS'
-        run: brew install sdl2 freetype
 
       - uses: dlang-community/setup-dlang@v2
         with:
@@ -40,3 +34,6 @@ jobs:
 
       - name: Verify debug build
         run: dub build --compiler=ldc2
+
+      - name: Run GUI layout smoke test
+        run: ./league-recorder --smoke-test

@@ -1,0 +1,34 @@
+name "league-recorder"
+description "League of Legends gameplay video recorder and library manager built with D, DUI, Dew, and tgc"
+authors "Ryan Johnson (AMDphreak)"
+copyright "Copyright © 2026 Ryan Johnson"
+license "AGPL-3.0"
+version "0.2.0"
+
+dependency "dui" version="~>0.1.8"
+dependency "dew" version="~>0.1.10"
+dependency "tgc" version="~>0.2.1"
+dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="b2efb6c4157d5a69f3e7a8de5c2042338f1320aa"
+dependency "theme-engine" repository="git+https://github.com/HCI-Nerdz/theme-engine.git" version="e49e9076ce42953090ec65748411824106203ff5"
+dependency "requests" version="~>2.2.0"
+
+subConfiguration "dew" "library"
+versions "Tgc_default" "DewHeadless"
+
+libs "winhttp" "user32" "gdi32" "gdiplus" "dwmapi" "shell32" "advapi32" "ole32" platform="windows"
+
+preBuildCommands-osx "mkdir -p .dub && clang -c -fobjc-arc -O2 platform/macos_host.m -o .dub/macos_host.o"
+lflags ".dub/macos_host.o" "-framework" "Cocoa" "-framework" "CoreGraphics" "-framework" "CoreText" platform="osx"
+
+configuration "application" {
+	targetType "executable"
+	mainSourceFile "source/app.d"
+	excludedSourceFiles "source/test_runner.d"
+	lflags "/SUBSYSTEM:WINDOWS" "/ENTRY:wmainCRTStartup" platform="windows"
+}
+
+configuration "unittest" {
+	targetType "executable"
+	mainSourceFile "source/test_runner.d"
+	excludedSourceFiles "source/app.d"
+}
