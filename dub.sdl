@@ -3,7 +3,7 @@ description "League of Legends gameplay video recorder and library manager built
 authors "Ryan Johnson (AMDphreak)"
 copyright "Copyright © 2026 Ryan Johnson"
 license "AGPL-3.0"
-version "0.2.1"
+version "0.2.2"
 
 dependency "dui" version="~>0.1.8"
 dependency "dew" version="~>0.1.10"
@@ -17,8 +17,8 @@ versions "Tgc_default" "DewHeadless"
 
 libs "winhttp" "user32" "gdi32" "gdiplus" "dwmapi" "shell32" "advapi32" "ole32" platform="windows"
 
-preBuildCommands-osx "mkdir -p .dub && clang -c -fobjc-arc -O2 platform/macos_host.m -o .dub/macos_host.o"
-lflags ".dub/macos_host.o" "-framework" "Cocoa" "-framework" "CoreGraphics" "-framework" "CoreText" platform="osx"
+preBuildCommands "mkdir -p \"$PACKAGE_DIR/.dub\" && clang -c -fobjc-arc -O2 \"$PACKAGE_DIR/platform/macos_host.m\" -o \"$PACKAGE_DIR/.dub/macos_host.o\"" platform="osx"
+lflags "$PACKAGE_DIR/.dub/macos_host.o" "-framework" "Cocoa" "-framework" "CoreGraphics" "-framework" "CoreText" platform="osx"
 
 configuration "application" {
 	targetType "executable"

@@ -1,9 +1,9 @@
 ; Inno Setup script for League Recorder
-; Build via: ISCC.exe /DMyAppVersion=0.2.1 installer.iss
+; Build via: ISCC.exe /DMyAppVersion=0.2.2 installer.iss
 
 #define MyAppName "League Recorder"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.1"
+  #define MyAppVersion "0.2.2"
 #endif
 #ifndef MyAppArch
   #define MyAppArch "x64"

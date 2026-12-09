@@ -2,6 +2,12 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.2.2 - 2026-12-09
+
+=== Fixed
+
+* Fixed `dub.sdl` macOS build hook syntax (`preBuildCommands ... platform="osx"` with `$PACKAGE_DIR/.dub/macos_host.o`) so `platform/macos_host.m` compiles and links cleanly on macOS CI.
+
 == v0.2.1 - 2026-12-09
 
 === Fixed
