@@ -2,6 +2,12 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.2.1 - 2026-12-09
+
+=== Fixed
+
+* Updated `app-essentials` dependency (`74c87cc`) to fix missing `std.process.Redirect` import on macOS builds.
+
 == v0.2.0 - 2026-12-09
 
 === Changed

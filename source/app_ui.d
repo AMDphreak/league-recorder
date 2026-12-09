@@ -24,7 +24,7 @@ import worker;
 
 enum APP_ID = "league-recorder";
 enum APP_NAME = "League Recorder";
-enum APP_VERSION = "0.2.0";
+enum APP_VERSION = "0.2.1";
 enum APP_REPO = "AMDphreak/league-recorder";
 
 /// Truncates `text` with `...` so `measureText(...) <= maxWidthPx`.
