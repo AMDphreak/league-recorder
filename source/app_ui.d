@@ -567,7 +567,7 @@ struct LeagueRecorderModel {
             StyledButton("Settings", ButtonVariant.segmented, () @trusted {
                 selfPtr.activePage = 1;
             }, false, activePage.value == 1)
-        ).spacing(4).alignItems(AlignItems.Center);
+        ).spacing(4).height(28).alignItems(AlignItems.Center);
 
         auto statusComposite = buildStatusComposite();
 
@@ -682,7 +682,7 @@ struct LeagueRecorderModel {
             StyledButton("All", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 0; }, false, filterTab.value == 0),
             StyledButton("Auto", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 1; }, false, filterTab.value == 1),
             StyledButton("Manual", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 2; }, false, filterTab.value == 2)
-        ).spacing(4).padding(3).alignItems(AlignItems.Center);
+        ).spacing(4).padding(3).height(34).alignItems(AlignItems.Center);
 
         auto viewToggle = hintSurface(
             HStack(
@@ -690,7 +690,7 @@ struct LeagueRecorderModel {
                     viewModeIdx.value == 0 ? ButtonVariant.secondary : ButtonVariant.plain, false, 28, 15),
                 VectorIconButton(&iconList, () @trusted { selfPtr.viewModeIdx = 1; },
                     viewModeIdx.value == 1 ? ButtonVariant.secondary : ButtonVariant.plain, false, 28, 15)
-            ).spacing(2).padding(2).alignItems(AlignItems.Center),
+            ).spacing(2).padding(2).height(32).alignItems(AlignItems.Center),
             SurfaceRole.muted, true, 6
         );
 
@@ -706,7 +706,7 @@ struct LeagueRecorderModel {
             VectorIconButton(&iconFolder, () @trusted {
                 selfPtr.openRecordingsFolder();
             }, ButtonVariant.bordered, false, 32, 16)
-        ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center);
+        ).spacing(8).height(34).width(Length.percent(100)).alignItems(AlignItems.Center);
 
         string countSummary = format("%d %s", visible.length, visible.length == 1 ? "recording" : "recordings");
         string rightHint = statusNotice.length > 0 ? statusNotice : currentOutputDir();
@@ -718,7 +718,7 @@ struct LeagueRecorderModel {
         ).spacing(8).width(Length.percent(100)).alignItems(AlignItems.Center);
 
         // Estimate available scroll viewport height
-        float fixedTop = 49f + 32f + 32f + 22f + 32f;
+        float fixedTop = 49f + 34f + 32f + 22f + 34f;
         if (headerItems.length > 0) fixedTop += 74f;
         float scrollH = max(200f, vpH - fixedTop);
         float innerW = max(320f, vpW - 48f);

@@ -9,7 +9,7 @@ import dew.backend.iface;
 import dew.display_list;
 import dew.screenshot : ScreenshotBackend;
 import std.algorithm : max, min;
-import std.math : round;
+import std.math : floor, round;
 import std.utf : toUTF16;
 
 private enum int CLEARTYPE_QUALITY = 5;
@@ -133,6 +133,8 @@ private struct FontCache {
 }
 
 private HDC gMeasureDc = null;
+private HBITMAP gMeasureDib = null;
+private HGDIOBJ gMeasureOldBmp = null;
 private FontCache gMeasureFonts;
 
 /**
@@ -143,6 +145,19 @@ float gdiMeasureText(const(char)[] text, float fontSize, bool bold) @trusted @no
     try {
         if (gMeasureDc is null) {
             gMeasureDc = CreateCompatibleDC(null);
+            if (gMeasureDc !is null && gMeasureDib is null) {
+                BITMAPINFO bi;
+                bi.bmiHeader.biSize = BITMAPINFOHEADER.sizeof;
+                bi.bmiHeader.biWidth = 1;
+                bi.bmiHeader.biHeight = -1;
+                bi.bmiHeader.biPlanes = 1;
+                bi.bmiHeader.biBitCount = 32;
+                bi.bmiHeader.biCompression = BI_RGB;
+                void* p;
+                gMeasureDib = CreateDIBSection(gMeasureDc, &bi, DIB_RGB_COLORS, &p, null, 0);
+                if (gMeasureDib !is null)
+                    gMeasureOldBmp = SelectObject(gMeasureDc, gMeasureDib);
+            }
         }
         if (gMeasureDc is null) {
             return text.length * fontSize * (bold ? 0.60f : 0.54f);
@@ -164,8 +179,8 @@ float gdiMeasureText(const(char)[] text, float fontSize, bool bold) @trusted @no
         }
         wlen = cast(size_t) needed;
         SIZE sz;
-        if (GetTextExtentPoint32W(gMeasureDc, wbuf.ptr, cast(int) wlen, &sz)) {
-            return cast(float) sz.cx + 1.0f;
+        if (GetTextExtentExPointW(gMeasureDc, wbuf.ptr, cast(int) wlen, 0, null, null, &sz)) {
+            return cast(float) sz.cx;
         }
     } catch (Throwable) {
     }
@@ -332,6 +347,8 @@ final class GdiBackend : RenderBackend, ScreenshotBackend {
                     }
                     break;
                 case DrawOp.PathLineTo:
+                case DrawOp.PathQuadTo:
+                case DrawOp.PathCubicTo:
                     if (_pathLen < _pathPts.length) {
                         _pathPts[_pathLen++] = PathPt(cmd.x, cmd.y, false);
                     }
@@ -587,7 +604,7 @@ final class GdiBackend : RenderBackend, ScreenshotBackend {
             wbuf.ptr, cast(int) wbuf.length
         );
         if (wlen > 0) {
-            TextOutW(_memDc, cast(int) round(x), topY, wbuf.ptr, wlen);
+            TextOutW(_memDc, cast(int) floor(x + 0.5f), topY, wbuf.ptr, wlen);
         }
     }
 

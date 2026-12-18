@@ -2,6 +2,13 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.2.3 - 2026-12-18
+
+=== Fixed
+
+* Fixed Win32 ClearType GDI text measurement alignment by selecting a 32-bpp DIB into `gMeasureDc`, using `GetTextExtentExPointW`, removing `+1.0f` bias, and rounding `TextOutW` positions with `floor(x + 0.5f)`.
+* Updated `dui` (`~>0.1.15`) and `dew` (`~>0.1.16`) for caret/selection alignment, segmented text undo/redo, and context menus.
+
 == v0.2.2 - 2026-12-09
 
 === Fixed
