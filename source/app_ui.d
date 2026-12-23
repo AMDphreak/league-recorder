@@ -6,7 +6,7 @@ import dew;
 import dew.icon;
 import dew.layout : measureText;
 import dui;
-import dui.forms : boundTextField;
+import dui.controls.text : boundTextField;
 import dui.updates_diagnostics;
 import recorder;
 import recordings;
