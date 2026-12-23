@@ -567,7 +567,7 @@ struct LeagueRecorderModel {
             StyledButton("Settings", ButtonVariant.segmented, () @trusted {
                 selfPtr.activePage = 1;
             }, false, activePage.value == 1)
-        ).spacing(4).height(28).alignItems(AlignItems.Center);
+        ).spacing(4).height(32).alignItems(AlignItems.Center);
 
         auto statusComposite = buildStatusComposite();
 
@@ -682,7 +682,7 @@ struct LeagueRecorderModel {
             StyledButton("All", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 0; }, false, filterTab.value == 0),
             StyledButton("Auto", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 1; }, false, filterTab.value == 1),
             StyledButton("Manual", ButtonVariant.segmented, () @trusted { selfPtr.filterTab = 2; }, false, filterTab.value == 2)
-        ).spacing(4).padding(3).height(34).alignItems(AlignItems.Center);
+        ).spacing(4).padding(3).height(38).alignItems(AlignItems.Center);
 
         auto viewToggle = hintSurface(
             HStack(
@@ -706,7 +706,7 @@ struct LeagueRecorderModel {
             VectorIconButton(&iconFolder, () @trusted {
                 selfPtr.openRecordingsFolder();
             }, ButtonVariant.bordered, false, 32, 16)
-        ).spacing(8).height(34).width(Length.percent(100)).alignItems(AlignItems.Center);
+        ).spacing(8).height(38).width(Length.percent(100)).alignItems(AlignItems.Center);
 
         string countSummary = format("%d %s", visible.length, visible.length == 1 ? "recording" : "recordings");
         string rightHint = statusNotice.length > 0 ? statusNotice : currentOutputDir();

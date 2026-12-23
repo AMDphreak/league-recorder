@@ -3,7 +3,7 @@
 
 #define MyAppName "League Recorder"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.2"
+  #define MyAppVersion "0.2.4"
 #endif
 #ifndef MyAppArch
   #define MyAppArch "x64"

@@ -3,13 +3,13 @@ description "League of Legends gameplay video recorder and library manager built
 authors "Ryan Johnson (AMDphreak)"
 copyright "Copyright © 2026 Ryan Johnson"
 license "AGPL-3.0"
-version "0.2.3"
+version "0.2.4"
 
-dependency "dui" version="~>0.1.15"
-dependency "dew" version="~>0.1.16"
+dependency "dui" version="~>0.1.23"
+dependency "dew" version="~>0.1.23"
 dependency "tgc" version="~>0.2.1"
 dependency "app-essentials" repository="git+https://github.com/dev-centr/app-essentials.git" version="74c87cc6bc6b69d1dab90468a38bf70cbfab9563"
-dependency "theme-engine" repository="git+https://github.com/HCI-Nerdz/theme-engine.git" version="e49e9076ce42953090ec65748411824106203ff5"
+dependency "theme-engine" repository="git+https://github.com/HCI-Nerdz/theme-engine.git" version="e0278d4d02a8e629b69fa02b1792a1ede7df3f3e"
 dependency "requests" version="~>2.2.0"
 
 subConfiguration "dew" "library"

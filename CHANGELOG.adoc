@@ -2,6 +2,12 @@
 
 All notable changes to League Recorder are documented in this file.
 
+== v0.2.4 - 2026-12-23
+
+=== Changed
+
+* Updated `dui`, `dew` (`~>0.1.23`), and `theme-engine` (`e0278d4`).
+
 == v0.2.3 - 2026-12-18
 
 === Fixed
