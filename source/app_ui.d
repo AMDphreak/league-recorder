@@ -858,6 +858,7 @@ struct LeagueRecorderModel {
         auto selfPtr = &this;
         Widget[] rows;
         float textAvail = max(160f, innerW - 112f - 220f);
+        float titleAvail = max(100f, textAvail - 76f);
 
         foreach (ref item; list) {
             string path = item.filePath;
@@ -878,7 +879,7 @@ struct LeagueRecorderModel {
                 ),
                 VStack(
                     HStack(
-                        Label(truncateTextToWidth(item.displayTitle, 14, true, textAvail), LabelStyle.title3),
+                        Label(truncateTextToWidth(item.displayTitle, 14, true, titleAvail), LabelStyle.title3),
                         Badge(badgeText, badgeVar)
                     ).spacing(8).alignItems(AlignItems.Center),
                     Label(truncateTextToWidth(item.subtitle, 12, false, textAvail), LabelStyle.secondary),
